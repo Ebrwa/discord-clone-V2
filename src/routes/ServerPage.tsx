@@ -1,21 +1,25 @@
 import { Outlet, useParams } from "react-router-dom";
+import type { Id } from "../../convex/_generated/dataModel";
+import { ChannelSidebar } from "../components/layout/ChannelSidebar";
+import { MemberList } from "../components/layout/MemberList";
 
 /**
- * Server shell: channel sidebar + member list around the routed channel
- * pane. Placeholder until User Story 1 (T022) wires channels.listForServer
- * and serverMembers.list.
+ * Server shell: channel sidebar (left), routed channel pane (center),
+ * member list with presence (right) — tasks.md T022.
  */
 export default function ServerPage() {
-  const { serverId } = useParams();
+  const { serverId } = useParams<{ serverId: Id<"servers"> }>();
+  if (serverId === undefined) {
+    return null;
+  }
 
   return (
     <div className="flex h-full">
-      <aside className="w-60 shrink-0 bg-sidebar p-3 text-text-muted">
-        Channels for server {serverId} appear here in User Story 1.
-      </aside>
+      <ChannelSidebar serverId={serverId} />
       <div className="min-w-0 flex-1">
         <Outlet />
       </div>
+      <MemberList serverId={serverId} />
     </div>
   );
 }

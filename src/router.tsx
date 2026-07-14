@@ -79,6 +79,14 @@ export const router = createBrowserRouter([
         path: "servers/:serverId",
         element: <ServerPage />,
         children: [
+          {
+            index: true,
+            element: (
+              <div className="flex h-full items-center justify-center text-text-muted">
+                Select a channel.
+              </div>
+            ),
+          },
           { path: "channels/:channelId", element: <ChannelView /> },
           { path: "voice/:channelId", element: <VoiceChannelView /> },
         ],

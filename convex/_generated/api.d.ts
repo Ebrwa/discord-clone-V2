@@ -9,9 +9,14 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as channels from "../channels.js";
 import type * as http from "../http.js";
 import type * as lib_authz from "../lib/authz.js";
+import type * as messages from "../messages.js";
 import type * as presence from "../presence.js";
+import type * as serverMembers from "../serverMembers.js";
+import type * as servers from "../servers.js";
+import type * as typingIndicators from "../typingIndicators.js";
 import type * as users from "../users.js";
 
 import type {
@@ -22,9 +27,14 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  channels: typeof channels;
   http: typeof http;
   "lib/authz": typeof lib_authz;
+  messages: typeof messages;
   presence: typeof presence;
+  serverMembers: typeof serverMembers;
+  servers: typeof servers;
+  typingIndicators: typeof typingIndicators;
   users: typeof users;
 }>;
 

@@ -64,17 +64,17 @@ Single repository (per plan.md Structure Decision): `convex/` at repo root for b
 
 **Independent Test**: Two accounts; one creates a server and shares its invite link, the other joins; both send/edit/delete messages and see updates within seconds, with no manual refresh (spec.md Acceptance Scenarios 1–10).
 
-- [ ] T017 [US1] Implement `convex/servers.ts`: `create` (atomic: server + owner `serverMembers` row + default `#general` channel + `inviteCode`), `getInviteCode`, `regenerateInvite`, `listForCurrentUser` per [contracts/servers.md](./contracts/servers.md)
-- [ ] T018 [P] [US1] Implement `convex/serverMembers.ts`: `joinByInvite`, `leave` (rejects for the owner), `list` per [contracts/servers.md](./contracts/servers.md)
-- [ ] T019 [P] [US1] Implement `convex/channels.ts`: `listForServer` per [contracts/channels-messages.md](./contracts/channels-messages.md)
-- [ ] T020 [US1] Implement `convex/messages.ts`: `send`, `edit`, `deleteMessage`, `list` (paginated, newest-first via `by_channel_and_time`) per [contracts/channels-messages.md](./contracts/channels-messages.md)
-- [ ] T021 [P] [US1] Implement `convex/typingIndicators.ts`: `setTyping`, `listForScope` — generic over `scopeType: "channel" | "thread"` from the start per [contracts/channels-messages.md](./contracts/channels-messages.md), so User Story 3 can reuse it without changes
-- [ ] T022 [US1] Build `src/routes/ServerPage.tsx` and `src/components/layout/{ServerRail,ChannelSidebar,MemberList}.tsx`: wire `serverMembers.list` + presence for the online-status member sidebar (FR-008), **and** wire `channels.listForServer` (T019) into `ChannelSidebar` to render the actual channel list (FR-012) — both lists live in this task, not just members.
-- [ ] T023 [US1] Build `src/routes/ChannelView.tsx` and `src/components/chat/{MessageList,MessageItem,MessageComposer}.tsx`: `usePaginatedQuery` infinite scroll, send/edit/delete UI, "edited" marker display. `MessageItem` MUST resolve each message's author display name/avatar via a batched `users.getProfiles` (T011) call keyed on the visible messages' `authorId`s (FR-016) — `messages.list` intentionally returns only `authorId`, not denormalized profile fields, so this join happens client-side, not by adding name/avatar columns to `messages`.
-- [ ] T024 [P] [US1] Implement `src/hooks/useTypingIndicator.ts` and `src/components/chat/TypingIndicator.tsx`
-- [ ] T025 [US1] Build `src/components/servers/{CreateServerModal,InviteModal}.tsx` and `src/routes/InviteLandingPage.tsx` (create server, view/copy/regenerate invite link, accept-invite flow)
-- [ ] T026 [US1] Smoke test the real send-message path in `tests/convex/messages.smoke.test.ts` using `convex-test` (constitution Principle VI, non-negotiable for this flow)
-- [ ] T027 [P] [US1] Component smoke test in `tests/components/MessageComposer.smoke.test.tsx` (React Testing Library) exercising the send action through real component code
+- [X] T017 [US1] Implement `convex/servers.ts`: `create` (atomic: server + owner `serverMembers` row + default `#general` channel + `inviteCode`), `getInviteCode`, `regenerateInvite`, `listForCurrentUser` per [contracts/servers.md](./contracts/servers.md)
+- [X] T018 [P] [US1] Implement `convex/serverMembers.ts`: `joinByInvite`, `leave` (rejects for the owner), `list` per [contracts/servers.md](./contracts/servers.md)
+- [X] T019 [P] [US1] Implement `convex/channels.ts`: `listForServer` per [contracts/channels-messages.md](./contracts/channels-messages.md)
+- [X] T020 [US1] Implement `convex/messages.ts`: `send`, `edit`, `deleteMessage`, `list` (paginated, newest-first via `by_channel_and_time`) per [contracts/channels-messages.md](./contracts/channels-messages.md)
+- [X] T021 [P] [US1] Implement `convex/typingIndicators.ts`: `setTyping`, `listForScope` — generic over `scopeType: "channel" | "thread"` from the start per [contracts/channels-messages.md](./contracts/channels-messages.md), so User Story 3 can reuse it without changes
+- [X] T022 [US1] Build `src/routes/ServerPage.tsx` and `src/components/layout/{ServerRail,ChannelSidebar,MemberList}.tsx`: wire `serverMembers.list` + presence for the online-status member sidebar (FR-008), **and** wire `channels.listForServer` (T019) into `ChannelSidebar` to render the actual channel list (FR-012) — both lists live in this task, not just members.
+- [X] T023 [US1] Build `src/routes/ChannelView.tsx` and `src/components/chat/{MessageList,MessageItem,MessageComposer}.tsx`: `usePaginatedQuery` infinite scroll, send/edit/delete UI, "edited" marker display. `MessageItem` MUST resolve each message's author display name/avatar via a batched `users.getProfiles` (T011) call keyed on the visible messages' `authorId`s (FR-016) — `messages.list` intentionally returns only `authorId`, not denormalized profile fields, so this join happens client-side, not by adding name/avatar columns to `messages`.
+- [X] T024 [P] [US1] Implement `src/hooks/useTypingIndicator.ts` and `src/components/chat/TypingIndicator.tsx`
+- [X] T025 [US1] Build `src/components/servers/{CreateServerModal,InviteModal}.tsx` and `src/routes/InviteLandingPage.tsx` (create server, view/copy/regenerate invite link, accept-invite flow)
+- [X] T026 [US1] Smoke test the real send-message path in `tests/convex/messages.smoke.test.ts` using `convex-test` (constitution Principle VI, non-negotiable for this flow)
+- [X] T027 [P] [US1] Component smoke test in `tests/components/MessageComposer.smoke.test.tsx` (React Testing Library) exercising the send action through real component code
 
 **Checkpoint**: User Story 1 fully functional and independently testable/demoable — a working real-time chat product on its own.
 
