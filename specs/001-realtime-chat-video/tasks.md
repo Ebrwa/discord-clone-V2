@@ -86,16 +86,16 @@ Single repository (per plan.md Structure Decision): `convex/` at repo root for b
 
 **Independent Test**: Two members join the same voice channel from separate sessions; they connect, toggle mic/camera, observe each other's state, and leave (spec.md Acceptance Scenarios 1–6), independent of DM functionality.
 
-- [ ] T028 [US2] Implement `convex/calls.ts`: `join` (idempotent, staleness-based fullness/zombie-call cleanup per [contracts/calls-signaling.md](./contracts/calls-signaling.md)), `getActiveForScope`
-- [ ] T029 [P] [US2] Implement `convex/callParticipants.ts`: `leave`, `heartbeat`, `setMediaState`, `listForCall` per [contracts/calls-signaling.md](./contracts/calls-signaling.md)
-- [ ] T030 [P] [US2] Implement `convex/signals.ts`: `send`, `listForCurrentUser`, `consume` per [contracts/calls-signaling.md](./contracts/calls-signaling.md)
-- [ ] T031 [US2] Implement `src/lib/webrtc/peerConnection.ts`: `RTCPeerConnection` factory with STUN-only config, local track attachment, and the perfect-negotiation flags (`makingOffer`/`ignoreOffer`/`isSettingRemoteAnswerPending`) per research.md §7
-- [ ] T032 [US2] Implement `src/lib/webrtc/signaling.ts`: translates `signals` rows to/from SDP/ICE calls on a peer connection, plus the `restartIce()` trigger on `iceConnectionState === "failed"` per research.md §7
-- [ ] T033 [US2] Implement `src/hooks/useCall.ts` (depends on T028–T032): (a) the peer-connection reconciliation loop fully specified in research.md §10 — diff `callParticipants.listForCall` against a `Map<Id<"users">, RTCPeerConnection>`, create on arrival, close on departure, exclude self; **and** (b) a `callParticipants.heartbeat` interval (every 3-5s, mirroring `usePresenceHeartbeat`'s pattern from T013), called for as long as the local participant is connected. Without (b), `lastSeenAt` never advances and every participant would appear to disconnect ~10s after joining regardless of actual connection state — this is what makes FR-034/SC-010's reconnect grace period actually work, not just the server-side check in T028.
-- [ ] T034 [US2] Build `src/routes/VoiceChannelView.tsx` and `src/components/calls/{CallView,VideoTile,CallControls}.tsx`
-- [ ] T035 [US2] Wire the "who's connected" indicator into `ChannelSidebar` using `calls.getActiveForScope` + `callParticipants.listForCall` (FR-028)
-- [ ] T036 [P] [US2] Unit test `src/lib/webrtc/peerConnection.ts`, `signaling.ts`, and the `useCall.ts` reconciliation diff in `tests/unit/webrtc/` using a mocked `RTCPeerConnection` (constitution Principle VI)
-- [ ] T037 [US2] Smoke test the real join-call path in `tests/convex/calls.smoke.test.ts` using `convex-test` (constitution Principle VI, non-negotiable for this flow)
+- [X] T028 [US2] Implement `convex/calls.ts`: `join` (idempotent, staleness-based fullness/zombie-call cleanup per [contracts/calls-signaling.md](./contracts/calls-signaling.md)), `getActiveForScope`
+- [X] T029 [P] [US2] Implement `convex/callParticipants.ts`: `leave`, `heartbeat`, `setMediaState`, `listForCall` per [contracts/calls-signaling.md](./contracts/calls-signaling.md)
+- [X] T030 [P] [US2] Implement `convex/signals.ts`: `send`, `listForCurrentUser`, `consume` per [contracts/calls-signaling.md](./contracts/calls-signaling.md)
+- [X] T031 [US2] Implement `src/lib/webrtc/peerConnection.ts`: `RTCPeerConnection` factory with STUN-only config, local track attachment, and the perfect-negotiation flags (`makingOffer`/`ignoreOffer`/`isSettingRemoteAnswerPending`) per research.md §7
+- [X] T032 [US2] Implement `src/lib/webrtc/signaling.ts`: translates `signals` rows to/from SDP/ICE calls on a peer connection, plus the `restartIce()` trigger on `iceConnectionState === "failed"` per research.md §7
+- [X] T033 [US2] Implement `src/hooks/useCall.ts` (depends on T028–T032): (a) the peer-connection reconciliation loop fully specified in research.md §10 — diff `callParticipants.listForCall` against a `Map<Id<"users">, RTCPeerConnection>`, create on arrival, close on departure, exclude self; **and** (b) a `callParticipants.heartbeat` interval (every 3-5s, mirroring `usePresenceHeartbeat`'s pattern from T013), called for as long as the local participant is connected. Without (b), `lastSeenAt` never advances and every participant would appear to disconnect ~10s after joining regardless of actual connection state — this is what makes FR-034/SC-010's reconnect grace period actually work, not just the server-side check in T028.
+- [X] T034 [US2] Build `src/routes/VoiceChannelView.tsx` and `src/components/calls/{CallView,VideoTile,CallControls}.tsx`
+- [X] T035 [US2] Wire the "who's connected" indicator into `ChannelSidebar` using `calls.getActiveForScope` + `callParticipants.listForCall` (FR-028)
+- [X] T036 [P] [US2] Unit test `src/lib/webrtc/peerConnection.ts`, `signaling.ts`, and the `useCall.ts` reconciliation diff in `tests/unit/webrtc/` using a mocked `RTCPeerConnection` (constitution Principle VI)
+- [X] T037 [US2] Smoke test the real join-call path in `tests/convex/calls.smoke.test.ts` using `convex-test` (constitution Principle VI, non-negotiable for this flow)
 
 **Checkpoint**: User Stories 1 and 2 both independently functional — chat and calls both demoable.
 

@@ -9,13 +9,17 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as callParticipants from "../callParticipants.js";
+import type * as calls from "../calls.js";
 import type * as channels from "../channels.js";
 import type * as http from "../http.js";
 import type * as lib_authz from "../lib/authz.js";
+import type * as lib_calls from "../lib/calls.js";
 import type * as messages from "../messages.js";
 import type * as presence from "../presence.js";
 import type * as serverMembers from "../serverMembers.js";
 import type * as servers from "../servers.js";
+import type * as signals from "../signals.js";
 import type * as typingIndicators from "../typingIndicators.js";
 import type * as users from "../users.js";
 
@@ -27,13 +31,17 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  callParticipants: typeof callParticipants;
+  calls: typeof calls;
   channels: typeof channels;
   http: typeof http;
   "lib/authz": typeof lib_authz;
+  "lib/calls": typeof lib_calls;
   messages: typeof messages;
   presence: typeof presence;
   serverMembers: typeof serverMembers;
   servers: typeof servers;
+  signals: typeof signals;
   typingIndicators: typeof typingIndicators;
   users: typeof users;
 }>;

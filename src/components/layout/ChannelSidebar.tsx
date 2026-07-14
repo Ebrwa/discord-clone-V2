@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { InviteModal } from "../servers/InviteModal";
+import { VoiceChannelConnectedUsers } from "./VoiceChannelConnectedUsers";
 
 /**
  * Channel list for the current server (FR-012), plus owner-facing invite
@@ -65,19 +66,21 @@ export function ChannelSidebar({ serverId }: { serverId: Id<"servers"> }) {
               Voice channels
             </h3>
             {voiceChannels.map((channel) => (
-              <NavLink
-                key={channel._id}
-                to={`voice/${channel._id}`}
-                className={({ isActive }) =>
-                  `block rounded px-2 py-1 text-sm ${
-                    isActive
-                      ? "bg-chat-hover text-white"
-                      : "text-text-muted hover:bg-chat-hover hover:text-text-normal"
-                  }`
-                }
-              >
-                🔊 {channel.name}
-              </NavLink>
+              <div key={channel._id}>
+                <NavLink
+                  to={`voice/${channel._id}`}
+                  className={({ isActive }) =>
+                    `block rounded px-2 py-1 text-sm ${
+                      isActive
+                        ? "bg-chat-hover text-white"
+                        : "text-text-muted hover:bg-chat-hover hover:text-text-normal"
+                    }`
+                  }
+                >
+                  🔊 {channel.name}
+                </NavLink>
+                <VoiceChannelConnectedUsers channelId={channel._id} />
+              </div>
             ))}
           </div>
         )}
