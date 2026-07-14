@@ -13,16 +13,18 @@ import {
 const LOAD_MORE_THRESHOLD_PX = 100;
 
 /**
- * Newest-first message feed with infinite scroll (FR-019). The container
- * is flex-col-reverse, so the newest-first query order renders newest at
- * the bottom and the browser keeps the view pinned there as new messages
- * arrive. In a reversed container scrollTop is 0 at the bottom and grows
- * NEGATIVE scrolling up, so "near the top" is scrollTop approaching
- * -(scrollHeight - clientHeight).
+ * Newest-first message feed with infinite scroll (FR-019). Shared by
+ * channels and DMs — the parent supplies the paginated message array and
+ * the edit/delete handlers bound to the right Convex functions.
  *
- * Author names/avatars are resolved here via one batched users.getProfiles
- * call over the visible messages' authorIds (FR-016, tasks.md T023) —
- * messages.list intentionally returns only authorId.
+ * The container is flex-col-reverse, so the newest-first query order
+ * renders newest at the bottom and the browser keeps the view pinned
+ * there as new messages arrive. In a reversed container scrollTop is 0 at
+ * the bottom and grows negative scrolling up.
+ *
+ * Author names/avatars are resolved here via one batched
+ * users.getProfiles call over the visible messages' authorIds (FR-016) —
+ * the message queries intentionally return only authorId.
  */
 export function MessageList({
   messages,
@@ -30,12 +32,19 @@ export function MessageList({
   canLoadMore,
   isLoadingMore,
   onLoadMore,
+  onEditMessage,
+  onDeleteMessage,
 }: {
   messages: MessageData[];
   currentUserId: Id<"users"> | undefined;
   canLoadMore: boolean;
   isLoadingMore: boolean;
   onLoadMore: () => void;
+  onEditMessage: (
+    messageId: MessageData["_id"],
+    content: string,
+  ) => void | Promise<unknown>;
+  onDeleteMessage: (messageId: MessageData["_id"]) => void | Promise<unknown>;
 }) {
   const authorIds = useMemo(
     () => [...new Set(messages.map((m) => m.authorId))].sort(),
@@ -55,8 +64,7 @@ export function MessageList({
 
   function handleScroll(event: React.UIEvent<HTMLDivElement>) {
     const el = event.currentTarget;
-    const distanceFromTop =
-      el.scrollHeight - el.clientHeight + el.scrollTop; // scrollTop ≤ 0
+    const distanceFromTop = el.scrollHeight - el.clientHeight + el.scrollTop;
     if (distanceFromTop < LOAD_MORE_THRESHOLD_PX && canLoadMore) {
       onLoadMore();
     }
@@ -73,6 +81,8 @@ export function MessageList({
           message={message}
           author={profileById.get(message.authorId)}
           isOwn={message.authorId === currentUserId}
+          onEdit={(content) => onEditMessage(message._id, content)}
+          onDelete={() => onDeleteMessage(message._id)}
         />
       ))}
       {isLoadingMore && (

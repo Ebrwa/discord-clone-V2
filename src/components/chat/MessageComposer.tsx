@@ -1,26 +1,26 @@
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 import {
   useTypingIndicator,
   type TypingScope,
 } from "../../hooks/useTypingIndicator";
 
 /**
- * Message input: sends on Enter (FR-015) and emits throttled typing
- * signals while composing (FR-020). The send mutation itself clears the
+ * Message input shared by channels and DMs: sends on Enter (FR-015/FR-022)
+ * and emits throttled typing signals while composing (FR-020). The scope
+ * selects which send mutation runs; the send mutation itself clears the
  * sender's typing row server-side.
  */
 export function MessageComposer({
-  channelId,
+  scope,
   placeholder,
 }: {
-  channelId: Id<"channels">;
+  scope: TypingScope;
   placeholder: string;
 }) {
-  const send = useMutation(api.messages.send);
-  const scope: TypingScope = { scopeType: "channel", scopeId: channelId };
+  const sendChannelMessage = useMutation(api.messages.send);
+  const sendDirectMessage = useMutation(api.directMessages.send);
   const onTyping = useTypingIndicator(scope);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +35,11 @@ export function MessageComposer({
     // trip; restore the draft if the send fails.
     setDraft("");
     try {
-      await send({ channelId, content });
+      if (scope.scopeType === "channel") {
+        await sendChannelMessage({ channelId: scope.scopeId, content });
+      } else {
+        await sendDirectMessage({ threadId: scope.scopeId, content });
+      }
     } catch {
       setDraft(content);
       setError("Could not send the message. Try again.");

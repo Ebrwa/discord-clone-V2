@@ -1,43 +1,9 @@
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
-import { mutation, query, type MutationCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import { mutation, query } from "./_generated/server";
 import { requireServerMember, requireUser } from "./lib/authz";
-
-// Spec Assumptions: plain text only, with a reasonable length limit.
-const MAX_MESSAGE_LENGTH = 4000;
-
-function validateContent(content: string): string {
-  const trimmed = content.trim();
-  if (trimmed.length === 0) {
-    throw new Error("Message cannot be empty");
-  }
-  if (trimmed.length > MAX_MESSAGE_LENGTH) {
-    throw new Error(
-      `Message must be ${MAX_MESSAGE_LENGTH} characters or fewer`,
-    );
-  }
-  return trimmed;
-}
-
-async function clearTypingRow(
-  ctx: MutationCtx,
-  channelId: Id<"channels">,
-  userId: Id<"users">,
-) {
-  // FR-020: the typing indicator clears when the message is sent. Deleting
-  // the row here (inside the send mutation) makes the clear reactive and
-  // instant for every viewer.
-  const typingRow = await ctx.db
-    .query("typingIndicators")
-    .withIndex("by_scope_and_user", (q) =>
-      q.eq("scopeType", "channel").eq("scopeId", channelId).eq("userId", userId),
-    )
-    .unique();
-  if (typingRow !== null) {
-    await ctx.db.delete(typingRow._id);
-  }
-}
+import { validateMessageContent } from "./lib/messageContent";
+import { clearTypingRow } from "./lib/typing";
 
 export const send = mutation({
   args: {
@@ -53,14 +19,14 @@ export const send = mutation({
     if (channel.type !== "text") {
       throw new Error("Messages can only be sent in text channels");
     }
-    const content = validateContent(args.content);
+    const content = validateMessageContent(args.content);
     const messageId = await ctx.db.insert("messages", {
       channelId: args.channelId,
       authorId: userId,
       content,
       createdAt: Date.now(),
     });
-    await clearTypingRow(ctx, args.channelId, userId);
+    await clearTypingRow(ctx, "channel", args.channelId, userId);
     return messageId;
   },
 });
@@ -80,7 +46,7 @@ export const edit = mutation({
       throw new Error("Only the author can edit a message");
     }
     await ctx.db.patch(args.messageId, {
-      content: validateContent(args.content),
+      content: validateMessageContent(args.content),
       editedAt: Date.now(),
     });
   },

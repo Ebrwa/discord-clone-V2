@@ -107,10 +107,10 @@ Single repository (per plan.md Structure Decision): `convex/` at repo root for b
 
 **Independent Test**: Two users sharing a server open a DM, exchange/edit/delete messages, and start a video call from the DM — reusing User Story 1's message UI and User Story 2's call machinery (spec.md Acceptance Scenarios 1–4).
 
-- [ ] T038 [US3] Implement `convex/directMessageThreads.ts`: `openOrGet` (shared-server check at creation time only, per FR-021/FR-033), `listForCurrentUser` per [contracts/direct-messages.md](./contracts/direct-messages.md)
-- [ ] T039 [P] [US3] Implement `convex/directMessages.ts`: `send`, `edit`, `deleteMessage`, `list` (mirrors `messages.ts`) per [contracts/direct-messages.md](./contracts/direct-messages.md)
-- [ ] T040 [US3] Build `src/routes/DirectMessagePage.tsx`, reusing `MessageList`/`MessageComposer`/`TypingIndicator` (US1, including the `users.getProfiles` author-resolution pattern from T023) for the thread and `useCall`/`CallView` (US2, `scopeType: "thread"`) for the video-call button
-- [ ] T041 [P] [US3] Build the DM list UI (e.g. `src/components/layout/DirectMessageList.tsx`) surfaced alongside the server rail
+- [X] T038 [US3] Implement `convex/directMessageThreads.ts`: `openOrGet` (shared-server check at creation time only, per FR-021/FR-033), `listForCurrentUser` per [contracts/direct-messages.md](./contracts/direct-messages.md)
+- [X] T039 [P] [US3] Implement `convex/directMessages.ts`: `send`, `edit`, `deleteMessage`, `list` (mirrors `messages.ts`) per [contracts/direct-messages.md](./contracts/direct-messages.md)
+- [X] T040 [US3] Build `src/routes/DirectMessagePage.tsx`, reusing `MessageList`/`MessageComposer`/`TypingIndicator` (US1, including the `users.getProfiles` author-resolution pattern from T023) for the thread and `useCall`/`CallView` (US2, `scopeType: "thread"`) for the video-call button
+- [X] T041 [P] [US3] Build the DM list UI (e.g. `src/components/layout/DirectMessageList.tsx`) surfaced alongside the server rail
 
 **Checkpoint**: User Stories 1–3 all independently functional.
 

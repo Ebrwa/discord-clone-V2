@@ -28,7 +28,12 @@ const CHANNEL_ID = "channel-under-test" as Id<"channels">;
 
 describe("MessageComposer (smoke)", () => {
   test("typing and submitting sends the message and clears the input", async () => {
-    render(<MessageComposer channelId={CHANNEL_ID} placeholder="Message #general" />);
+    render(
+      <MessageComposer
+        scope={{ scopeType: "channel", scopeId: CHANNEL_ID }}
+        placeholder="Message #general"
+      />,
+    );
     const input = screen.getByLabelText("Message");
 
     await userEvent.type(input, "hello from the smoke test");
@@ -56,7 +61,12 @@ describe("MessageComposer (smoke)", () => {
 
   test("submitting an empty draft sends nothing", () => {
     mutationSpy.mockClear();
-    render(<MessageComposer channelId={CHANNEL_ID} placeholder="Message #general" />);
+    render(
+      <MessageComposer
+        scope={{ scopeType: "channel", scopeId: CHANNEL_ID }}
+        placeholder="Message #general"
+      />,
+    );
     const input = screen.getByLabelText("Message");
 
     fireEvent.submit(input.closest("form")!);

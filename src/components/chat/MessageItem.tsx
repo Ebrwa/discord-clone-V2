@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useMutation } from "convex/react";
-import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
 export type MessageData = {
-  _id: Id<"messages">;
+  // A channel message or a direct message — the rendering is identical
+  // (contracts/direct-messages.md), so this component is agnostic to which.
+  _id: Id<"messages"> | Id<"directMessages">;
   authorId: Id<"users">;
   content: string;
   createdAt: number;
@@ -33,20 +33,23 @@ function formatTimestamp(ms: number): string {
 /**
  * One message row: author avatar/name (resolved by the parent via
  * users.getProfiles — FR-016), timestamp, content, "(edited)" marker
- * (FR-017), and edit/delete controls for the author's own messages
- * (FR-017/FR-018).
+ * (FR-017), and edit/delete controls for the author's own messages.
+ * Edit/delete are injected by the parent so the same component serves
+ * both channel messages and direct messages.
  */
 export function MessageItem({
   message,
   author,
   isOwn,
+  onEdit,
+  onDelete,
 }: {
   message: MessageData;
   author: AuthorProfile | undefined;
   isOwn: boolean;
+  onEdit: (content: string) => void | Promise<unknown>;
+  onDelete: () => void | Promise<unknown>;
 }) {
-  const editMessage = useMutation(api.messages.edit);
-  const deleteMessage = useMutation(api.messages.deleteMessage);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState("");
 
@@ -56,13 +59,13 @@ export function MessageItem({
       setIsEditing(false);
       return;
     }
-    await editMessage({ messageId: message._id, content });
+    await onEdit(content);
     setIsEditing(false);
   }
 
   async function handleDelete() {
     if (window.confirm("Delete this message?")) {
-      await deleteMessage({ messageId: message._id });
+      await onDelete();
     }
   }
 

@@ -1,5 +1,5 @@
 import { useParams } from "react-router-dom";
-import { usePaginatedQuery, useQuery } from "convex/react";
+import { usePaginatedQuery, useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { MessageList } from "../components/chat/MessageList";
@@ -22,6 +22,8 @@ export default function ChannelView() {
     api.channels.listForServer,
     serverId !== undefined ? { serverId } : "skip",
   );
+  const editMessage = useMutation(api.messages.edit);
+  const deleteMessage = useMutation(api.messages.deleteMessage);
   const {
     results: messages,
     status,
@@ -48,10 +50,16 @@ export default function ChannelView() {
         canLoadMore={status === "CanLoadMore"}
         isLoadingMore={status === "LoadingMore"}
         onLoadMore={() => loadMore(PAGE_SIZE)}
+        onEditMessage={(messageId, content) =>
+          editMessage({ messageId: messageId as Id<"messages">, content })
+        }
+        onDeleteMessage={(messageId) =>
+          deleteMessage({ messageId: messageId as Id<"messages"> })
+        }
       />
       <TypingIndicator scope={{ scopeType: "channel", scopeId: channelId }} />
       <MessageComposer
-        channelId={channelId}
+        scope={{ scopeType: "channel", scopeId: channelId }}
         placeholder={`Message #${channel?.name ?? ""}`}
       />
     </div>

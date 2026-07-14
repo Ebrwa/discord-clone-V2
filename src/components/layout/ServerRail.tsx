@@ -11,6 +11,21 @@ export function ServerRail() {
 
   return (
     <>
+      <NavLink
+        to="/"
+        end
+        title="Direct messages"
+        className={({ isActive }) =>
+          `flex h-12 w-12 items-center justify-center rounded-3xl text-lg transition-all hover:rounded-2xl ${
+            isActive
+              ? "rounded-2xl bg-accent text-white"
+              : "bg-chat text-text-normal hover:bg-accent hover:text-white"
+          }`
+        }
+      >
+        🏠
+      </NavLink>
+      <div className="h-0.5 w-8 rounded bg-sidebar" />
       {servers.map((server) => (
         <NavLink
           key={server._id}

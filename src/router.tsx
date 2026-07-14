@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import App from "./App";
 import LoginPage from "./routes/LoginPage";
 import SignupPage from "./routes/SignupPage";
+import HomeLayout from "./routes/HomeLayout";
 import ServerPage from "./routes/ServerPage";
 import ChannelView from "./routes/ChannelView";
 import VoiceChannelView from "./routes/VoiceChannelView";
@@ -40,14 +41,6 @@ function PublicOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function HomePlaceholder() {
-  return (
-    <div className="flex h-full items-center justify-center text-text-muted">
-      Select or create a server to get started.
-    </div>
-  );
-}
-
 export const router = createBrowserRouter([
   {
     path: "/login",
@@ -73,7 +66,21 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <HomePlaceholder /> },
+      {
+        element: <HomeLayout />,
+        children: [
+          {
+            index: true,
+            element: (
+              <div className="flex h-full items-center justify-center text-text-muted">
+                Select a conversation, or open one from a server's member
+                list.
+              </div>
+            ),
+          },
+          { path: "dm/:threadId", element: <DirectMessagePage /> },
+        ],
+      },
       { path: "invite/:inviteCode", element: <InviteLandingPage /> },
       {
         path: "servers/:serverId",
@@ -91,7 +98,6 @@ export const router = createBrowserRouter([
           { path: "voice/:channelId", element: <VoiceChannelView /> },
         ],
       },
-      { path: "dm/:threadId", element: <DirectMessagePage /> },
     ],
   },
 ]);
