@@ -1,6 +1,11 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { requireServerMember, requireUser } from "./lib/authz";
+import {
+  requireServerMember,
+  requireServerOwner,
+  requireUser,
+} from "./lib/authz";
+import { removeUserFromServerCalls } from "./lib/calls";
 import { ONLINE_WINDOW_MS } from "./presence";
 
 // US1 scope: joinByInvite, leave, list. remove (owner kicking a member)
@@ -62,6 +67,34 @@ export const leave = mutation({
     if (membership !== null) {
       await ctx.db.delete(membership._id);
     }
+  },
+});
+
+export const remove = mutation({
+  args: { serverId: v.id("servers"), userId: v.id("users") },
+  handler: async (ctx, args) => {
+    await requireServerOwner(ctx, args.serverId);
+    const server = await ctx.db.get(args.serverId);
+    if (server === null) {
+      throw new Error("Server not found");
+    }
+    if (args.userId === server.ownerId) {
+      // The owner can't be removed (they'd orphan the server) — they
+      // delete the server instead (FR-011 / deleteServer).
+      throw new Error("The server owner cannot be removed");
+    }
+    const membership = await ctx.db
+      .query("serverMembers")
+      .withIndex("by_server_and_user", (q) =>
+        q.eq("serverId", args.serverId).eq("userId", args.userId),
+      )
+      .unique();
+    if (membership === null) {
+      return; // not a member — nothing to do
+    }
+    await ctx.db.delete(membership._id);
+    // FR-010: force-disconnect them from any of this server's calls.
+    await removeUserFromServerCalls(ctx, args.serverId, args.userId, Date.now());
   },
 });
 

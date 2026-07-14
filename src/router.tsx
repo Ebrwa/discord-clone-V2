@@ -5,6 +5,7 @@ import App from "./App";
 import LoginPage from "./routes/LoginPage";
 import SignupPage from "./routes/SignupPage";
 import HomeLayout from "./routes/HomeLayout";
+import RouteError from "./routes/RouteError";
 import ServerPage from "./routes/ServerPage";
 import ChannelView from "./routes/ChannelView";
 import VoiceChannelView from "./routes/VoiceChannelView";
@@ -68,6 +69,7 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <HomeLayout />,
+        errorElement: <RouteError />,
         children: [
           {
             index: true,
@@ -85,6 +87,7 @@ export const router = createBrowserRouter([
       {
         path: "servers/:serverId",
         element: <ServerPage />,
+        errorElement: <RouteError />,
         children: [
           {
             index: true,

@@ -4,7 +4,7 @@ import { requireUser } from "./lib/authz";
 import {
   getActiveParticipants,
   isConnected,
-  requireCallScopeAccess,
+  resolveCallScopeAccess,
 } from "./lib/calls";
 
 export const leave = mutation({
@@ -88,11 +88,20 @@ export const listForCall = query({
   handler: async (ctx, args) => {
     const call = await ctx.db.get(args.callId);
     if (call === null) {
-      throw new Error("Call not found");
+      return []; // call gone — nothing to show
     }
     // Scope check, not participant check: server members see who's
     // connected to a voice channel without being in the call (FR-028).
-    await requireCallScopeAccess(ctx, call.scopeType, call.scopeId);
+    // Tolerant of a deleted scope (FR-032): return [] rather than throw
+    // for a viewer still subscribed when the channel is deleted.
+    const access = await resolveCallScopeAccess(
+      ctx,
+      call.scopeType,
+      call.scopeId,
+    );
+    if (access === "gone") {
+      return [];
+    }
     const active = await getActiveParticipants(ctx, args.callId);
     const now = Date.now();
     const participants = [];

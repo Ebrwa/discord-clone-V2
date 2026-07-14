@@ -122,11 +122,11 @@ Single repository (per plan.md Structure Decision): `convex/` at repo root for b
 
 **Independent Test**: Using a server from User Story 1, the owner renames it, manages channels, removes a member (including one mid-call), and deletes the server; a non-owner's attempts at the same actions are denied (spec.md Acceptance Scenarios 1–10).
 
-- [ ] T042 [US4] Extend `convex/servers.ts` with `rename`, `deleteServer` (cascades: channels, messages, serverMembers, active calls/callParticipants — [contracts/servers.md](./contracts/servers.md))
-- [ ] T043 [P] [US4] Extend `convex/channels.ts` with `create`, `rename`, `deleteChannel` (cascades: messages, and for voice channels, active calls/callParticipants — FR-032, [contracts/channels-messages.md](./contracts/channels-messages.md))
-- [ ] T044 [P] [US4] Extend `convex/serverMembers.ts` with `remove` (immediately ends any active call the target is connected to — FR-010, [contracts/servers.md](./contracts/servers.md))
-- [ ] T045 [US4] Build `src/components/servers/ServerSettingsModal.tsx`: rename server, delete server, member list with remove action (owner-only UI, hidden/disabled for non-owners)
-- [ ] T046 [P] [US4] Add owner-only channel create/rename/delete controls to `ChannelSidebar`
+- [X] T042 [US4] Extend `convex/servers.ts` with `rename`, `deleteServer` (cascades: channels, messages, serverMembers, active calls/callParticipants — [contracts/servers.md](./contracts/servers.md))
+- [X] T043 [P] [US4] Extend `convex/channels.ts` with `create`, `rename`, `deleteChannel` (cascades: messages, and for voice channels, active calls/callParticipants — FR-032, [contracts/channels-messages.md](./contracts/channels-messages.md))
+- [X] T044 [P] [US4] Extend `convex/serverMembers.ts` with `remove` (immediately ends any active call the target is connected to — FR-010, [contracts/servers.md](./contracts/servers.md))
+- [X] T045 [US4] Build `src/components/servers/ServerSettingsModal.tsx`: rename server, delete server, member list with remove action (owner-only UI, hidden/disabled for non-owners)
+- [X] T046 [P] [US4] Add owner-only channel create/rename/delete controls to `ChannelSidebar`
 
 **Checkpoint**: All four user stories independently functional — full feature set complete.
 

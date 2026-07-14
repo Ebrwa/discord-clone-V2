@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { requireServerOwner, requireUser } from "./lib/authz";
+import { deleteChannelAndContents } from "./lib/channels";
 
 // US1 scope: create, getInviteCode, regenerateInvite, listForCurrentUser.
 // rename/deleteServer arrive with User Story 4 (T042).
@@ -75,6 +76,39 @@ export const create = mutation({
       createdAt: now,
     });
     return serverId;
+  },
+});
+
+export const rename = mutation({
+  args: { serverId: v.id("servers"), name: v.string() },
+  handler: async (ctx, args) => {
+    await requireServerOwner(ctx, args.serverId);
+    await ctx.db.patch(args.serverId, { name: validateServerName(args.name) });
+  },
+});
+
+export const deleteServer = mutation({
+  args: { serverId: v.id("servers") },
+  handler: async (ctx, args) => {
+    await requireServerOwner(ctx, args.serverId);
+    const now = Date.now();
+    // Cascade (FR-031, contracts/servers.md): every channel and its
+    // messages/typing/active-call, then all memberships, then the server.
+    const channels = await ctx.db
+      .query("channels")
+      .withIndex("by_server", (q) => q.eq("serverId", args.serverId))
+      .collect();
+    for (const channel of channels) {
+      await deleteChannelAndContents(ctx, channel, now);
+    }
+    const memberships = await ctx.db
+      .query("serverMembers")
+      .withIndex("by_server", (q) => q.eq("serverId", args.serverId))
+      .collect();
+    for (const membership of memberships) {
+      await ctx.db.delete(membership._id);
+    }
+    await ctx.db.delete(args.serverId);
   },
 });
 

@@ -76,7 +76,10 @@ export const list = query({
   handler: async (ctx, args) => {
     const channel = await ctx.db.get(args.channelId);
     if (channel === null) {
-      throw new Error("Channel not found");
+      // Tolerate a channel deleted out from under a subscribed viewer
+      // (FR-014 cascade): return an empty page instead of throwing, so
+      // the reactive query transitions cleanly rather than crashing.
+      return { page: [], isDone: true, continueCursor: "" };
     }
     await requireServerMember(ctx, channel.serverId);
     // Newest-first (FR-019): the client renders in a column-reverse

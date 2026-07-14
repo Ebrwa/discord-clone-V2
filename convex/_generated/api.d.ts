@@ -17,6 +17,7 @@ import type * as directMessages from "../directMessages.js";
 import type * as http from "../http.js";
 import type * as lib_authz from "../lib/authz.js";
 import type * as lib_calls from "../lib/calls.js";
+import type * as lib_channels from "../lib/channels.js";
 import type * as lib_messageContent from "../lib/messageContent.js";
 import type * as lib_typing from "../lib/typing.js";
 import type * as messages from "../messages.js";
@@ -43,6 +44,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "lib/authz": typeof lib_authz;
   "lib/calls": typeof lib_calls;
+  "lib/channels": typeof lib_channels;
   "lib/messageContent": typeof lib_messageContent;
   "lib/typing": typeof lib_typing;
   messages: typeof messages;

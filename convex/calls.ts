@@ -6,6 +6,7 @@ import {
   getActiveParticipants,
   isConnected,
   requireCallScopeAccess,
+  resolveCallScopeAccess,
 } from "./lib/calls";
 
 const scopeArgs = {
@@ -105,7 +106,16 @@ export const join = mutation({
 export const getActiveForScope = query({
   args: scopeArgs,
   handler: async (ctx, args) => {
-    await requireCallScopeAccess(ctx, args.scopeType, args.scopeId);
+    // Tolerant: a deleted voice channel (FR-032) yields null, not a throw,
+    // for members still subscribed to its "who's connected" indicator.
+    const access = await resolveCallScopeAccess(
+      ctx,
+      args.scopeType,
+      args.scopeId,
+    );
+    if (access === "gone") {
+      return null;
+    }
     const call = await ctx.db
       .query("calls")
       .withIndex("by_scope_active", (q) =>
