@@ -40,4 +40,10 @@
   working) and 10 (FR-011 — a non-owner member voluntarily leaves a
   server). All functional requirements now have a corresponding
   `Given/When/Then` scenario.
+- 2026-07-14 `/speckit-clarify` session: resolved 5 previously-ambiguous
+  edge cases (owner leaving/self-removal, mid-call member removal,
+  channel deletion during an active call, DM persistence after losing a
+  shared server, network-drop reconnect handling), adding FR-031–FR-034,
+  SC-010, and 5 new acceptance scenarios. All items re-validated against
+  the updated spec — still 16/16 passing, no regressions.
 - All 16 checklist items pass. Ready for `/speckit-plan`.

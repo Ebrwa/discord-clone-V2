@@ -8,6 +8,16 @@
 
 **Input**: User description: "Build a real-time chat and video calling application modeled on Discord. Users & auth: Users sign up and log in. Each user has a display name and avatar. A user's online/offline status is visible to others. Servers: A logged-in user can create a server (a named community with an optional image). The creator becomes its owner. Users join servers via an invite link the owner can generate. A server lists its members and their online status in a sidebar. Owners can rename the server and remove members. Channels: Every server starts with a default \"general\" text channel. Members can see all channels; the owner can create, rename, and delete text channels and voice channels. Deleting a channel removes its messages. Messaging: Inside a text channel, members send text messages. Messages appear for all members in real time without refreshing. Each message shows author name, avatar, timestamp, and content. Authors can edit and delete their own messages; edits are marked. Messages load newest-first with infinite scroll for history. Typing indicators show when someone is composing. Direct messages: Any user can open a 1-on-1 DM conversation with another member of a shared server. DMs behave like channels (real time, edit, delete). Voice/video calls: A member can join a voice channel, which starts or joins a live call with the other members currently in that channel (support at least 2, target up to 4 participants). Participants can toggle their microphone and camera, see each other's video tiles, see who is speaking/muted, and leave the call. The channel list shows who is currently connected to each voice channel. 1-on-1 video calls can also be started from a DM. Out of scope for v1: message attachments/files, reactions, threads, roles/permissions beyond owner vs member, screen sharing, mobile apps, message search."
 
+## Clarifications
+
+### Session 2026-07-14
+
+- Q: When a server owner attempts to leave the server voluntarily, what should happen, given a server must always have exactly one owner? → A: Owner cannot leave voluntarily; their only way to exit is to delete the entire server.
+- Q: When a member connected to a voice/video call is removed from the server mid-call, how quickly must their access be revoked? → A: Immediately force-disconnected from the call at the same moment as server removal.
+- Q: What happens to an active voice/video call when its channel is deleted mid-call? → A: The call ends immediately and all participants are disconnected.
+- Q: What happens to an existing DM conversation if the two participants later no longer share any server? → A: The DM is unaffected — once opened, a DM persists regardless of shared-server membership.
+- Q: When a call participant's network connection drops, how should the system treat them? → A: A short grace period (10 seconds) to reconnect before being treated as departed, to tolerate brief network blips.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Join a Server and Chat in Real Time (Priority: P1)
@@ -103,6 +113,11 @@ User Story 3's DM functionality.
 5. **Given** a voice channel already hosting 2 participants, **When** a
    third and then a fourth member join, **Then** all participants can see
    and hear one another (up to 4 concurrent participants supported).
+6. **Given** a participant in a call whose network connection drops,
+   **When** they reconnect within 10 seconds, **Then** they resume the
+   call without being shown as having left; **when** they do not reconnect
+   within that window, **Then** they are removed from the call and the
+   channel's connected-members list.
 
 ---
 
@@ -138,6 +153,10 @@ third user or a third-party server.
    call from it, **Then** the other participant is invited into a live
    1-on-1 call with the same mic/camera/leave controls as a voice channel
    call.
+4. **Given** two users with an existing DM conversation, **When** they no
+   longer share any server (e.g., one leaves or is removed from every
+   shared server), **Then** the DM conversation remains fully accessible
+   to both participants, unaffected by the change.
 
 ---
 
@@ -176,23 +195,24 @@ needing voice calls or DMs to be functional.
 6. **Given** a non-owner member, **When** they attempt to rename/delete a
    channel, rename the server, or remove another member, **Then** the
    action is denied.
+7. **Given** a server owner, **When** they attempt to leave the server as
+   a regular member would, **Then** the action is denied, since a server
+   owner cannot leave their own server voluntarily.
+8. **Given** a server owner, **When** they delete the entire server,
+   **Then** the server, its channels, and all of their messages are
+   permanently removed, and all members immediately lose access.
+9. **Given** a member currently connected to one of the server's voice
+   channels, **When** the owner removes them from the server, **Then**
+   they are immediately force-disconnected from the call and the channel
+   list no longer shows them as connected.
+10. **Given** a voice channel with an active call, **When** the owner
+    deletes that channel, **Then** the call ends immediately and all of
+    its participants are disconnected.
 
 ---
 
 ### Edge Cases
 
-- What happens when the server owner removes themselves, or removes the
-  last other member — does the server still exist with just the owner?
-- What happens when a user tries to join via an invite link after the
-  owner has regenerated (invalidated) it?
-- What happens to a member's open DM history and access if they are later
-  removed from every server they shared with the other participant?
-- What happens when a channel is deleted while a voice/video call is
-  actively in progress in it?
-- What happens when a participant's network drops mid-call — do other
-  participants see them as disconnected/removed from the call?
-- What happens when a member is removed from a server while they are
-  currently connected to one of its voice channels?
 - What happens when a message author edits or deletes a message that
   another member currently has open/visible — is the change reflected
   live for that viewer?
@@ -222,9 +242,12 @@ needing voice calls or DMs to be functional.
   members and each member's current online/offline status.
 - **FR-009**: System MUST allow a server owner to rename the server.
 - **FR-010**: System MUST allow a server owner to remove a member from the
-  server, after which that member no longer has access to the server.
-- **FR-011**: System MUST allow any server member to leave a server
-  voluntarily.
+  server, after which that member no longer has access to the server,
+  including immediate forced disconnection from any voice/video call in
+  that server they are currently connected to.
+- **FR-011**: System MUST allow any non-owner server member to leave a
+  server voluntarily; a server owner MUST NOT be able to leave their own
+  server and can only relinquish it by deleting the server entirely.
 - **FR-012**: System MUST allow all members of a server to view the list of
   its text and voice channels.
 - **FR-013**: System MUST allow a server owner to create, rename, and
@@ -248,7 +271,8 @@ needing voice calls or DMs to be functional.
   member is actively composing a message in a channel or DM, and MUST clear
   it when typing stops or the message is sent.
 - **FR-021**: System MUST allow any user to open a 1-on-1 direct message
-  conversation with another user with whom they share at least one server.
+  conversation with another user with whom they share at least one server
+  at the time the conversation is first opened.
 - **FR-022**: System MUST apply the same real-time delivery, author/
   timestamp/content display, edit-with-marker, and delete behavior to
   direct messages as to channel messages.
@@ -272,6 +296,20 @@ needing voice calls or DMs to be functional.
 - **FR-030**: System MUST deny channel management, server renaming, and
   member removal actions when attempted by a member who is not the
   server's owner.
+- **FR-031**: System MUST allow a server owner to delete the entire
+  server, permanently removing the server, its channels, and all of their
+  messages, for all members.
+- **FR-032**: System MUST immediately end any active voice/video call
+  hosted in a voice channel and disconnect all of its participants when
+  that channel is deleted.
+- **FR-033**: Once a direct message conversation exists between two
+  users, System MUST continue to allow both participants full access to
+  send messages and view its history, even if they later no longer share
+  any server.
+- **FR-034**: System MUST allow a call participant whose connection drops
+  a grace period of up to 10 seconds to reconnect before treating them as
+  having left the call; if they do not reconnect within that window, they
+  MUST be removed from the call and the channel's connected-members list.
 
 ### Key Entities
 
@@ -321,6 +359,10 @@ needing voice calls or DMs to be functional.
 - **SC-009**: A server owner can remove a member or delete a channel, and
   have that change (including message removal for deleted channels)
   reflected for all remaining members within 2 seconds.
+- **SC-010**: A call participant whose connection drops and who
+  reconnects within 10 seconds resumes the call seamlessly; if they do
+  not reconnect within that window, other participants see them removed
+  from the call within 2 seconds of the window elapsing.
 
 ## Out of Scope
 
@@ -341,12 +383,9 @@ The following are explicitly excluded from this feature (v1):
   not detailed further, as this spec focuses on chat/video functionality.
   Session-based access (staying logged in across visits) is assumed.
 - An invite link is reusable by multiple people until the owner explicitly
-  regenerates it; regenerating immediately invalidates the previous link.
-  There is no separate single-use or expiring-invite concept in v1.
-  Related follow-up: see Edge Cases for behavior when a stale link is used.
-- A server owner can voluntarily delete an entire server; this is treated
-  as an extension of ownership rather than a separate out-of-scope
-  permission, since the spec defines only owner vs. member roles.
+  regenerates it; regenerating immediately invalidates the previous link
+  (see User Story 1, acceptance scenario 9). There is no separate
+  single-use or expiring-invite concept in v1.
 - Joining a new voice channel automatically leaves any voice channel or
   call the member was previously connected to, since a user can only be
   connected to one call at a time.
