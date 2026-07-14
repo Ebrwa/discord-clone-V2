@@ -55,7 +55,7 @@ function DirectMessageInner({
             type="button"
             onClick={() => void call.join()}
             disabled={call.joining}
-            className="rounded bg-green-600 px-3 py-1 text-sm font-medium text-white hover:bg-green-500 disabled:opacity-50"
+            className="rounded bg-success px-3 py-1 text-sm font-medium text-white hover:bg-success-hover disabled:opacity-50"
           >
             {call.joining ? "Starting…" : "📹 Video call"}
           </button>

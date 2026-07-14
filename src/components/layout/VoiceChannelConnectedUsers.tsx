@@ -33,7 +33,7 @@ export function VoiceChannelConnectedUsers({
           key={participant.userId}
           className="flex items-center gap-1.5 text-xs text-text-muted"
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+          <span className="h-1.5 w-1.5 rounded-full bg-online" />
           {participant.name ?? "Unknown user"}
           {!participant.micOn && <span title="Muted">🔇</span>}
         </li>

@@ -66,7 +66,7 @@ export function DirectMessageList() {
                 )}
                 <span
                   className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-sidebar ${
-                    online ? "bg-green-500" : "bg-gray-500"
+                    online ? "bg-online" : "bg-offline"
                   }`}
                 />
               </span>

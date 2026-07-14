@@ -134,10 +134,10 @@ Single repository (per plan.md Structure Decision): `convex/` at repo root for b
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T047 [P] Walk through all four scenarios in [quickstart.md](./quickstart.md) end-to-end and fix any issues found
-- [ ] T048 [P] Pass over dark-theme visual consistency across all components (Tailwind tokens, research.md §8)
-- [ ] T049 Run the full test suite (`test:convex`, `test:unit`, `test:components`) and confirm the constitution-mandated smoke tests are green
-- [ ] T050 [P] Write repo `README.md` with setup instructions (env vars, `npx convex dev`, `npm run dev`)
+- [X] T047 [P] Walk through all four scenarios in [quickstart.md](./quickstart.md) end-to-end and fix any issues found
+- [X] T048 [P] Pass over dark-theme visual consistency across all components (Tailwind tokens, research.md §8)
+- [X] T049 Run the full test suite (`test:convex`, `test:unit`, `test:components`) and confirm the constitution-mandated smoke tests are green
+- [X] T050 [P] Write repo `README.md` with setup instructions (env vars, `npx convex dev`, `npm run dev`)
 
 ---
 

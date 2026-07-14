@@ -34,7 +34,7 @@ export function VideoTile({
   return (
     <div
       className={`relative flex h-full w-full min-h-0 items-center justify-center overflow-hidden rounded-lg bg-rail ${
-        speaking ? "ring-2 ring-green-500" : ""
+        speaking ? "ring-2 ring-online" : ""
       }`}
     >
       {showVideo ? (

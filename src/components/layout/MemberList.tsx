@@ -43,7 +43,7 @@ export function MemberList({ serverId }: { serverId: Id<"servers"> }) {
                 )}
                 <span
                   className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-sidebar ${
-                    member.online ? "bg-green-500" : "bg-gray-500"
+                    member.online ? "bg-online" : "bg-offline"
                   }`}
                 />
               </span>

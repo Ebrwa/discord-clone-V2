@@ -56,7 +56,7 @@ export function ServerRail() {
         type="button"
         title="Create a server"
         onClick={() => setCreateOpen(true)}
-        className="flex h-12 w-12 items-center justify-center rounded-3xl bg-chat text-xl text-green-400 transition-all hover:rounded-2xl hover:bg-green-500 hover:text-white"
+        className="flex h-12 w-12 items-center justify-center rounded-3xl bg-chat text-xl text-success transition-all hover:rounded-2xl hover:bg-success hover:text-white"
       >
         +
       </button>

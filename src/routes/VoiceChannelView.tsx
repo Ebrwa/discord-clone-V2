@@ -52,7 +52,7 @@ function VoiceChannelInner({
             type="button"
             onClick={() => void call.join()}
             disabled={call.joining}
-            className="rounded-full bg-green-600 px-8 py-3 font-medium text-white hover:bg-green-500 disabled:opacity-50"
+            className="rounded-full bg-success px-8 py-3 font-medium text-white hover:bg-success-hover disabled:opacity-50"
           >
             {call.joining ? "Joining…" : "Join voice"}
           </button>
