@@ -28,13 +28,13 @@ Single repository (per plan.md Structure Decision): `convex/` at repo root for b
 
 **Purpose**: Project initialization — no feature code yet.
 
-- [ ] T001 Initialize the Vite + React 18 + TypeScript project at the repo root (`package.json`, `vite.config.ts`, `tsconfig.json` with `strict: true`, `moduleResolution: "Bundler"`, `skipLibCheck: true` per research.md §2)
-- [ ] T002 Initialize Convex in the project (`npx convex dev` scaffold), creating `convex/` with its default `_generated/` output, and add `convex`@1.42.1 as a dependency per research.md §2/§3
-- [ ] T003 [P] Configure Tailwind CSS: `tailwind.config.ts`, `postcss.config.js`, `src/index.css`, and the dark-theme design tokens described in research.md §8 (no light-mode toggle)
-- [ ] T004 [P] Configure linting/formatting (ESLint + TypeScript strict rules) at the repo root
-- [ ] T005 Set up the React Router v6 skeleton: `src/main.tsx`, `src/App.tsx`, `src/router.tsx` with placeholder routes for every page listed in plan.md's Project Structure
-- [ ] T006 Configure test tooling: `vitest.config.ts`, `convex-test` setup, and React Testing Library setup (`tests/` directory structure: `unit/`, `convex/`, `components/`)
-- [ ] T007 [P] Add `.env.local.example` documenting `VITE_CONVEX_URL` and any Convex Auth env vars (never commit `.env.local` itself — already covered by `.gitignore`)
+- [X] T001 Initialize the Vite + React 18 + TypeScript project at the repo root (`package.json`, `vite.config.ts`, `tsconfig.json` with `strict: true`, `moduleResolution: "Bundler"`, `skipLibCheck: true` per research.md §2)
+- [X] T002 Initialize Convex in the project (`npx convex dev` scaffold), creating `convex/` with its default `_generated/` output, and add `convex`@1.42.1 as a dependency per research.md §2/§3
+- [X] T003 [P] Configure Tailwind CSS: `tailwind.config.ts`, `postcss.config.js`, `src/index.css`, and the dark-theme design tokens described in research.md §8 (no light-mode toggle)
+- [X] T004 [P] Configure linting/formatting (ESLint + TypeScript strict rules) at the repo root
+- [X] T005 Set up the React Router v6 skeleton: `src/main.tsx`, `src/App.tsx`, `src/router.tsx` with placeholder routes for every page listed in plan.md's Project Structure
+- [X] T006 Configure test tooling: `vitest.config.ts`, `convex-test` setup, and React Testing Library setup (`tests/` directory structure: `unit/`, `convex/`, `components/`)
+- [X] T007 [P] Add `.env.local.example` documenting `VITE_CONVEX_URL` and any Convex Auth env vars (never commit `.env.local` itself — already covered by `.gitignore`)
 
 ---
 
@@ -44,15 +44,15 @@ Single repository (per plan.md Structure Decision): `convex/` at repo root for b
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T008 Define the complete `convex/schema.ts` in one pass — **all 12 tables** from [data-model.md](./data-model.md) (`...authTables` spread + redefined `users`, `presence`, `servers`, `serverMembers`, `channels`, `messages`, `directMessageThreads`, `directMessages`, `typingIndicators`, `calls`, `callParticipants`, `signals`) with every index listed there. Per plan.md's Setup-phase note: `calls`/`callParticipants` must be defined here even though their mutations aren't implemented until User Story 2, since User Story 4's deletion cascades reference them.
-- [ ] T009 Set up Convex Auth per research.md §2: `convex/auth.config.ts`, `convex/auth.ts` (Password provider via `@convex-dev/auth/providers/Password`), `convex/http.ts` (`auth.addHttpRoutes`), and the required `SITE_URL`/JWT env vars
-- [ ] T010 [P] Implement `convex/lib/authz.ts`: `requireUser` (wraps `getAuthUserId`), `requireServerMember`, `requireServerOwner`, `requireThreadParticipant`, and `sharesContextWith` (shared server, DM thread, or shared active call — [contracts/users-auth.md](./contracts/users-auth.md))
-- [ ] T011 [P] Implement `convex/users.ts`: `getCurrentUser`, `updateProfile`, `getProfiles` (scoped via `sharesContextWith`) per [contracts/users-auth.md](./contracts/users-auth.md)
-- [ ] T012 [P] Implement `convex/presence.ts`: `heartbeat`, `getStatuses` (scoped via `sharesContextWith`) per [contracts/users-auth.md](./contracts/users-auth.md)
-- [ ] T013 [P] Implement `src/hooks/usePresenceHeartbeat.ts` calling `presence.heartbeat` on a ~10s interval (research.md §4)
-- [ ] T014 Build the React auth shell: wrap `src/main.tsx`/`src/App.tsx` with `ConvexAuthProvider`, implement `src/routes/LoginPage.tsx` and `src/routes/SignupPage.tsx` using `useAuthActions`/`flow` (research.md §2), and add a route guard redirecting unauthenticated users to login (depends on T009). The signup form MUST include a display-name field, calling `users.updateProfile` (T011) with that name immediately after account creation succeeds — FR-002 requires the display name to exist as soon as signup completes (spec.md Acceptance Scenario 1), not just be settable later.
-- [ ] T015 [P] Build a profile settings UI (e.g. `src/components/settings/ProfileSettingsModal.tsx`) letting a logged-in user change their display name and avatar at any time by calling `users.updateProfile` (T011) — this is the ongoing-edit half of FR-002; T014 only covers the one-time signup capture.
-- [ ] T016 [P] Unit test `convex/lib/authz.ts` helpers in `tests/unit/authz.test.ts` (constitution Principle VI; depends on T010)
+- [X] T008 Define the complete `convex/schema.ts` in one pass — **all 12 tables** from [data-model.md](./data-model.md) (`...authTables` spread + redefined `users`, `presence`, `servers`, `serverMembers`, `channels`, `messages`, `directMessageThreads`, `directMessages`, `typingIndicators`, `calls`, `callParticipants`, `signals`) with every index listed there. Per plan.md's Setup-phase note: `calls`/`callParticipants` must be defined here even though their mutations aren't implemented until User Story 2, since User Story 4's deletion cascades reference them.
+- [X] T009 Set up Convex Auth per research.md §2: `convex/auth.config.ts`, `convex/auth.ts` (Password provider via `@convex-dev/auth/providers/Password`), `convex/http.ts` (`auth.addHttpRoutes`), and the required `SITE_URL`/JWT env vars
+- [X] T010 [P] Implement `convex/lib/authz.ts`: `requireUser` (wraps `getAuthUserId`), `requireServerMember`, `requireServerOwner`, `requireThreadParticipant`, and `sharesContextWith` (shared server, DM thread, or shared active call — [contracts/users-auth.md](./contracts/users-auth.md))
+- [X] T011 [P] Implement `convex/users.ts`: `getCurrentUser`, `updateProfile`, `getProfiles` (scoped via `sharesContextWith`) per [contracts/users-auth.md](./contracts/users-auth.md)
+- [X] T012 [P] Implement `convex/presence.ts`: `heartbeat`, `getStatuses` (scoped via `sharesContextWith`) per [contracts/users-auth.md](./contracts/users-auth.md)
+- [X] T013 [P] Implement `src/hooks/usePresenceHeartbeat.ts` calling `presence.heartbeat` on a ~10s interval (research.md §4)
+- [X] T014 Build the React auth shell: wrap `src/main.tsx`/`src/App.tsx` with `ConvexAuthProvider`, implement `src/routes/LoginPage.tsx` and `src/routes/SignupPage.tsx` using `useAuthActions`/`flow` (research.md §2), and add a route guard redirecting unauthenticated users to login (depends on T009). The signup form MUST include a display-name field, calling `users.updateProfile` (T011) with that name immediately after account creation succeeds — FR-002 requires the display name to exist as soon as signup completes (spec.md Acceptance Scenario 1), not just be settable later.
+- [X] T015 [P] Build a profile settings UI (e.g. `src/components/settings/ProfileSettingsModal.tsx`) letting a logged-in user change their display name and avatar at any time by calling `users.updateProfile` (T011) — this is the ongoing-edit half of FR-002; T014 only covers the one-time signup capture.
+- [X] T016 [P] Unit test `convex/lib/authz.ts` helpers in `tests/unit/authz.test.ts` (constitution Principle VI; depends on T010)
 
 **Checkpoint**: App builds and runs; a user can sign up with a display name, log in, edit their profile, and see an empty authenticated shell. Foundation ready for user story work.
 
