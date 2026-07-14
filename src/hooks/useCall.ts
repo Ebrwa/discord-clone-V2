@@ -50,8 +50,12 @@ export function useCall(scope: CallScope) {
   >(new Map());
   const [micOn, setMicOn] = useState(true);
   const [cameraOn, setCameraOn] = useState(true);
+  // hasCamera is false when the user joined audio-only (no camera device);
+  // notice carries the non-error "joined audio-only" message.
+  const [hasCamera, setHasCamera] = useState(true);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const sessionsRef = useRef(new Map<string, PeerSession>());
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -80,12 +84,21 @@ export function useCall(scope: CallScope) {
     setActive(null);
     setMicOn(true);
     setCameraOn(true);
+    setHasCamera(true);
+    setNotice(null);
     micOnRef.current = true;
   }, []);
 
   const join = useCallback(async () => {
     setError(null);
+    setNotice(null);
     setJoining(true);
+
+    // The microphone is required; the camera is optional. Try both, and
+    // if the combined request fails (most commonly no camera device on
+    // the machine), fall back to audio-only. Only a failure of the
+    // audio-only retry — i.e. the mic itself is missing or denied — is a
+    // hard error.
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -93,16 +106,33 @@ export function useCall(scope: CallScope) {
         video: true,
       });
     } catch {
-      setError(
-        "Could not access your camera or microphone. Check browser permissions.",
-      );
-      setJoining(false);
-      return;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch {
+        setError(
+          "Could not access your microphone. Check that a microphone is connected and that you've allowed access.",
+        );
+        setJoining(false);
+        return;
+      }
     }
+    const gotVideo = stream.getVideoTracks().length > 0;
+
     try {
       const result = await joinMutation(scope);
       localStreamRef.current = stream;
       setLocalStream(stream);
+      setHasCamera(gotVideo);
+      if (!gotVideo) {
+        // Joined audio-only: reflect the missing camera to the roster/peers
+        // so others render an avatar tile, and tell the user why.
+        setCameraOn(false);
+        void setMediaState({
+          participantId: result.participantId,
+          cameraOn: false,
+        });
+        setNotice("No camera detected — you joined with microphone only.");
+      }
       setActive(result);
     } catch (err) {
       stream.getTracks().forEach((track) => track.stop());
@@ -114,7 +144,7 @@ export function useCall(scope: CallScope) {
     } finally {
       setJoining(false);
     }
-  }, [joinMutation, scope]);
+  }, [joinMutation, scope, setMediaState]);
 
   const leave = useCallback(async () => {
     const current = active;
@@ -264,7 +294,8 @@ export function useCall(scope: CallScope) {
   }, [active, micOn, setMediaState]);
 
   const toggleCamera = useCallback(() => {
-    if (active === null || localStreamRef.current === null) {
+    if (active === null || localStreamRef.current === null || !hasCamera) {
+      // No camera device → nothing to toggle (the control is disabled).
       return;
     }
     const next = !cameraOn;
@@ -276,7 +307,7 @@ export function useCall(scope: CallScope) {
       participantId: active.participantId,
       cameraOn: next,
     });
-  }, [active, cameraOn, setMediaState]);
+  }, [active, cameraOn, hasCamera, setMediaState]);
 
   return {
     active,
@@ -284,11 +315,13 @@ export function useCall(scope: CallScope) {
     leave,
     joining,
     error,
+    notice,
     localStream,
     remoteStreams,
     participants,
     micOn,
     cameraOn,
+    hasCamera,
     toggleMic,
     toggleCamera,
     currentUserId: currentUser?._id,

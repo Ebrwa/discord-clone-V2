@@ -11,17 +11,26 @@ export function CallView({ call }: { call: ReturnType<typeof useCall> }) {
   const self = connected.find((p) => p.userId === call.currentUserId);
   const others = connected.filter((p) => p.userId !== call.currentUserId);
 
+  // Constrain BOTH axes (cols and rows) so tiles always fit the available
+  // height. Without row constraints, a single full-width tile is taller
+  // than the pane and pushes the controls bar out of view. Caps at 4
+  // participants (FR-024): 1→1x1, 2→2x1, 3-4→2x2.
+  const count = connected.length;
+  const gridClass =
+    count <= 1
+      ? "grid-cols-1 grid-rows-1"
+      : count === 2
+        ? "grid-cols-2 grid-rows-1"
+        : "grid-cols-2 grid-rows-2";
+
   return (
     <div className="flex h-full flex-col">
-      <div
-        className={`grid min-h-0 flex-1 gap-3 p-4 ${
-          connected.length <= 1
-            ? "grid-cols-1"
-            : connected.length <= 4
-              ? "grid-cols-2"
-              : "grid-cols-3"
-        }`}
-      >
+      {call.notice !== null && (
+        <p className="bg-rail/60 px-4 py-2 text-center text-sm text-text-muted">
+          {call.notice}
+        </p>
+      )}
+      <div className={`grid min-h-0 flex-1 gap-3 overflow-hidden p-4 ${gridClass}`}>
         {self !== undefined && (
           <VideoTile
             name={self.name}
@@ -49,6 +58,7 @@ export function CallView({ call }: { call: ReturnType<typeof useCall> }) {
       <CallControls
         micOn={call.micOn}
         cameraOn={call.cameraOn}
+        hasCamera={call.hasCamera}
         onToggleMic={call.toggleMic}
         onToggleCamera={call.toggleCamera}
         onLeave={() => void call.leave()}

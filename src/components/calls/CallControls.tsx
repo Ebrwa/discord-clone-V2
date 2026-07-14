@@ -2,18 +2,20 @@
 export function CallControls({
   micOn,
   cameraOn,
+  hasCamera,
   onToggleMic,
   onToggleCamera,
   onLeave,
 }: {
   micOn: boolean;
   cameraOn: boolean;
+  hasCamera: boolean;
   onToggleMic: () => void;
   onToggleCamera: () => void;
   onLeave: () => void;
 }) {
   return (
-    <div className="flex items-center justify-center gap-3 py-4">
+    <div className="flex shrink-0 items-center justify-center gap-3 py-4">
       <button
         type="button"
         onClick={onToggleMic}
@@ -29,14 +31,23 @@ export function CallControls({
       <button
         type="button"
         onClick={onToggleCamera}
-        title={cameraOn ? "Turn camera off" : "Turn camera on"}
+        disabled={!hasCamera}
+        title={
+          !hasCamera
+            ? "No camera detected"
+            : cameraOn
+              ? "Turn camera off"
+              : "Turn camera on"
+        }
         className={`rounded-full px-4 py-3 text-lg ${
-          cameraOn
-            ? "bg-chat-hover text-white hover:bg-rail"
-            : "bg-danger text-white"
+          !hasCamera
+            ? "cursor-not-allowed bg-chat-hover text-text-muted opacity-50"
+            : cameraOn
+              ? "bg-chat-hover text-white hover:bg-rail"
+              : "bg-danger text-white"
         }`}
       >
-        {cameraOn ? "📷" : "🚫"}
+        {hasCamera && cameraOn ? "📷" : "🚫"}
       </button>
       <button
         type="button"
