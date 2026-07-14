@@ -12,6 +12,20 @@ field. This is simpler than a separate table for a feature with no invite
 history/audit requirement (spec has no such requirement), consistent with
 Simplicity First.
 
+**A note on "(unique, ...)" index labels below**: Convex indexes are not
+natively uniqueness-enforcing the way a SQL `UNIQUE` constraint is —
+`.index()` only defines a queryable sort order. Every "(unique, ...)"
+annotation in this document describes an invariant the *mutation* must
+enforce itself, by querying the index first and then deciding to
+reuse/reject/no-op instead of blindly inserting — not something the
+database guarantees automatically. Contracts that already describe this
+check explicitly (e.g. `serverMembers.joinByInvite`'s "no-ops if already
+a member", `directMessageThreads.openOrGet`'s "returns the existing
+thread... otherwise creates it", `presence.heartbeat`'s "upserts") are
+compliant; `calls.join`/`callParticipants` (see below) previously lacked
+this check and has been corrected to include it (see
+[contracts/calls-signaling.md](./contracts/calls-signaling.md)).
+
 ## users
 
 Provided by Convex Auth's `authTables` (from `@convex-dev/auth/server`),
@@ -220,6 +234,18 @@ or a DM thread.
 **Indexes**: `by_scope_active` (`scopeType`, `scopeId`, `endedAt`) — find
 or create the active call for a channel/thread.
 
+**Lifecycle correction**: `endedAt` is set explicitly on voluntary
+departure (when no other *connected* participant remains — see
+`callParticipants` below) or on channel deletion (FR-032), but a call
+with zero connected participants can otherwise sit with `endedAt: null`
+indefinitely if everyone disconnected without calling `leave()`. Rather
+than adding a scheduled cleanup job (rejected, Simplicity First — see
+research.md §4's precedent for presence), `calls.join` lazily closes
+such a stale call the next time anyone tries to join that scope, before
+creating a fresh one. See
+[contracts/calls-signaling.md](./contracts/calls-signaling.md) for the
+exact check.
+
 ## callParticipants
 
 FR-024 through FR-028, FR-034. `lastSeenAt` backs the 10-second
@@ -245,10 +271,19 @@ join/leave/toggle mutations; `by_user_active` (`userId`, `leftAt`) —
 enforce "one active call per user" (research.md / spec Assumptions:
 joining a new voice channel leaves the previous one).
 
-**Validation/business rules**: At most 4 rows with `leftAt: null` per
-`callId` (FR-024) — join is rejected once a call is full. Joining a new
-call auto-sets `leftAt` on the user's other active `callParticipants`
-row, if any.
+**Validation/business rules**: At most 4 **connected** rows per `callId`
+(FR-024) — join is rejected once a call is full — where "connected"
+means `leftAt === null && now - lastSeenAt <= 10_000`, the same
+definition `callParticipants.listForCall` computes for its `connected`
+field, **not** raw `leftAt: null`. Using the looser raw definition would
+let a participant who silently disconnected (crashed tab, no explicit
+`leave()`) permanently occupy a slot forever. `calls.join` is idempotent:
+if the caller already has a connected row on the call they're joining,
+it's returned unchanged rather than replaced. Joining a *different* call
+auto-sets `leftAt` on the user's other connected `callParticipants` row,
+if any (spec Assumption: one active call per user). See
+[contracts/calls-signaling.md](./contracts/calls-signaling.md) for the
+full `calls.join` logic.
 
 ## signals
 

@@ -45,6 +45,19 @@ server additionally require the shared `authz` helpers from
   the previous code no longer resolves.
 - **Satisfies**: FR-007, User Story 1 Acceptance Scenario 9.
 
+## `servers.getInviteCode` (query)
+
+- **Args**: `{ serverId: Id<"servers"> }`
+- **Returns**: `{ inviteCode: string }`
+- **Auth**: `requireServerOwner` — only the owner can view/copy the
+  current invite code (other members receive it out-of-band, by the
+  owner sharing the resulting link).
+- **Behavior**: Reads the server's current `inviteCode` without
+  changing it — this is the read counterpart to `regenerateInvite`, used
+  to render the "copy invite link" UI in server settings whenever the
+  owner reopens it, not just at the moment of creation/regeneration.
+- **Satisfies**: FR-006.
+
 ## `serverMembers.joinByInvite` (mutation)
 
 - **Args**: `{ inviteCode: string }`

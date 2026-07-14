@@ -357,3 +357,62 @@ apply the chosen stack correctly to this feature's requirements.
   as a possible future addition, not required to satisfy the
   constitution's minimum bar, and adds CI complexity disproportionate
   to a student project's scope.
+
+## 10. Peer connection reconciliation (client-side, added 2026-07-14)
+
+This is the algorithmic core of the full-mesh call feature — the piece
+that decides, for a given client, which remote participants it needs an
+`RTCPeerConnection` for right now, and it was previously only implied
+by one sentence in contracts/calls-signaling.md ("one per remote
+participant, full mesh"). Spelled out explicitly here.
+
+- **Decision**: `useCall.ts` holds a `Map<Id<"users">, RTCPeerConnection>`
+  (the "peer registry") for the active call, keyed by remote user ID.
+  Every time the reactive `callParticipants.listForCall(callId)` result
+  changes, run this diff:
+  1. Compute the current **connected set**: rows from the query result
+     where `connected === true` (per contracts/calls-signaling.md's
+     definition), **excluding the caller's own `userId`**.
+  2. For every `userId` in the connected set that is **not** already a
+     key in the peer registry: create a new `RTCPeerConnection`
+     (`src/lib/webrtc/peerConnection.ts`) configured with
+     `iceServers: [{ urls: "stun:stun.l.google.com:19302" }]`; attach
+     the local `MediaStream`'s tracks; determine this pair's polite/
+     impolite role by comparing the two user IDs (lower ID = polite,
+     research.md §5); wire `onnegotiationneeded`, `onicecandidate`,
+     `ontrack`, and `oniceconnectionstatechange`/`onconnectionstatechange`
+     handlers (all closed over that remote `userId`, so signaling calls
+     — `signals.send`, `restartIce()` — target the right peer); add it
+     to the registry.
+  3. For every key in the peer registry that is **no longer** in the
+     connected set (the participant left, was removed, or went stale
+     past the grace period): call `.close()` on that `RTCPeerConnection`,
+     remove its rendered video tile, and delete it from the registry.
+  4. Do nothing for `userId`s present in both the connected set and the
+     registry already — this is what makes the diff idempotent across
+     repeated reactive updates that don't actually add/remove anyone
+     (e.g. a `micOn`/`speaking` change alone).
+- **Rationale**: This is a plain reconciliation/diffing algorithm
+  (comparable to a virtual-DOM diff, applied to peer connections instead
+  of DOM nodes) driven entirely by the same reactive query already used
+  for the roster UI — no separate "participant joined/left" event
+  channel is needed, keeping with Real-Time Correctness (Principle II).
+  Explicitly excluding self (step 1) and no-oping on unchanged entries
+  (step 4) are the two easiest details to get wrong when implementing
+  this from a one-line description, which is why this section exists.
+- **Where it lives**: `src/hooks/useCall.ts` owns the registry and runs
+  the diff in a `useEffect` keyed on the sorted list of connected user
+  IDs (not the whole query result object, to avoid re-diffing on
+  unrelated field changes per point 4 above); `src/lib/webrtc/
+  peerConnection.ts` and `src/lib/webrtc/signaling.ts` (§5, §7) remain
+  the framework-agnostic modules the hook calls into, so the diff logic
+  itself is unit-testable (research.md §9) by feeding it fake
+  `listForCall` results and asserting which peer connections were
+  created/closed, without a real browser or media devices.
+- **Alternatives considered**: Recomputing the full mesh from scratch on
+  every update (closing and recreating every `RTCPeerConnection`
+  whenever anyone joins/leaves) — rejected, since it would drop and
+  renegotiate already-working connections between unrelated pairs every
+  time a third/fourth participant joins or leaves, causing visible
+  audio/video hiccups for everyone, not just the participant who
+  actually changed.

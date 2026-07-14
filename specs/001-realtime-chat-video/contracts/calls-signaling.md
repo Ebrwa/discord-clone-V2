@@ -12,24 +12,46 @@ channel must be `type: "voice"`); `requireThreadParticipant` for
 - **Args**: `{ scopeType: "channel" | "thread", scopeId: Id<"channels"> | Id<"directMessageThreads"> }`
 - **Returns**: `{ callId: Id<"calls">, participantId: Id<"callParticipants"> }`
 - **Auth**: scope-appropriate check above.
+- **"Connected" definition used throughout this function** (matches
+  `callParticipants.listForCall`'s `connected` field, not raw
+  `leftAt: null`): a `callParticipants` row counts as connected iff
+  `leftAt === null && now - lastSeenAt <= 10_000`. Using the same
+  10-second-grace-period definition here as on the read side prevents a
+  participant who silently disconnected (crashed tab, closed laptop —
+  never called `.leave()`) from permanently occupying a slot or keeping
+  a call "full"/"active" forever.
 - **Behavior**:
-  1. Finds the active call for the scope (`by_scope_active`) or creates
-     one if none exists.
-  2. Rejects with `"Call is full"` if 4 `callParticipants` rows with
-     `leftAt: null` already exist for it (FR-024).
-  3. Marks `leftAt = now` on any other active `callParticipants` row for
-     the caller (spec Assumption: joining a call leaves any previous
-     one).
-  4. Creates the caller's `callParticipants` row (`micOn`/`cameraOn`
-     default `true`, `speaking: false`, `lastSeenAt: now`).
-- **Satisfies**: FR-023, FR-024, FR-029.
+  1. Looks up the call for the scope via `by_scope_active`
+     (`endedAt: null`). If one exists but has zero **connected**
+     participants (everyone either explicitly left or went stale beyond
+     the grace period, and nothing else ever revisits `endedAt`), treat
+     it as dead: set its `endedAt = now` right here (lazy cleanup, no
+     scheduled job) and proceed as if no active call existed.
+  2. If, after step 1, an active call exists and the caller already has
+     a **connected** row on it, this join is a no-op: return that
+     existing `{ callId, participantId }` unchanged — no new row, no
+     reset of `micOn`/`cameraOn`/`speaking`, no disruption to an
+     already-working peer connection. This makes `calls.join` idempotent
+     against a page refresh, a double-click, or any other duplicate call
+     while already connected.
+  3. Otherwise, if the active call already has 4 **connected**
+     participants, reject with `"Call is full"` (FR-024).
+  4. If none of the above apply: create a new `calls` row if none active
+     existed; mark `leftAt = now` on any other **connected**
+     `callParticipants` row for the caller on a *different* call (spec
+     Assumption: joining a call leaves any previous one); create the
+     caller's `callParticipants` row (`micOn`/`cameraOn` default `true`,
+     `speaking: false`, `lastSeenAt: now`).
+- **Satisfies**: FR-023, FR-024, FR-029, FR-034.
 
 ## `callParticipants.leave` (mutation)
 
 - **Args**: `{ participantId: Id<"callParticipants"> }`
 - **Auth**: caller must own the `callParticipants` row.
-- **Behavior**: Sets `leftAt = now`; if this was the last active
-  participant, sets `calls.endedAt = now`.
+- **Behavior**: Sets `leftAt = now`; if no other **connected** row
+  remains for this `callId` (same definition as `calls.join` above — a
+  stale, never-explicitly-left row does not count as remaining), sets
+  `calls.endedAt = now`.
 - **Satisfies**: FR-027.
 
 ## `callParticipants.heartbeat` (mutation)
@@ -98,3 +120,10 @@ media tracks, configuring
 `signals.*` functions above. No TURN server is configured (research.md
 §6) — connections between peers on restrictive NATs may fail; this is a
 documented v1 limitation, not a defect.
+
+**Exactly when to create/close each of these `RTCPeerConnection`
+instances** — the reconciliation algorithm that diffs the reactive
+`callParticipants.listForCall` result against currently-held peer
+connections — is fully specified in
+[research.md §10](../research.md#10-peer-connection-reconciliation-client-side-added-2026-07-14),
+not just this one-paragraph summary.

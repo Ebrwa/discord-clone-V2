@@ -42,9 +42,13 @@ unauthenticated and the calling function throws.
 
 - **Args**: `{ userIds: Id<"users">[] }`
 - **Returns**: `Array<{ _id, name, image }>`
-- **Auth**: caller must be authenticated. (No further restriction —
-  display name/avatar are not sensitive; this batches profile lookups
-  for message lists, member sidebars, etc.)
+- **Auth**: caller must be authenticated, **and** the returned array is
+  filtered to only the requested IDs that share context with the caller
+  per `sharesContextWith` below (FR-003's scoping) — an ID the caller
+  shares no context with is silently dropped, not an error, since batch
+  calls are expected to include some already-known IDs and it isn't
+  worth failing the whole call over one stale one.
+- **Satisfies**: FR-002 (visibility), FR-003 (scoping).
 
 ## `presence.heartbeat` (mutation)
 
@@ -61,5 +65,28 @@ unauthenticated and the calling function throws.
 - **Args**: `{ userIds: Id<"users">[] }`
 - **Returns**: `Array<{ userId, online: boolean }>` — `online` computed
   as `now - lastActiveAt < 30_000`.
-- **Auth**: caller must be authenticated.
+- **Auth**: caller must be authenticated, **and** filtered the same way
+  as `users.getProfiles` above — only IDs sharing context with the
+  caller are included in the result.
 - **Satisfies**: FR-003/FR-008/SC-006.
+
+## Shared-context scoping (`sharesContextWith`)
+
+Both `users.getProfiles` and `presence.getStatuses` restrict their
+results to IDs the caller has an actual reason to see, per FR-003
+("online/offline status to other users who share a server or DM with
+them") — this closes a gap where an authenticated caller could otherwise
+query any other user's profile/presence by guessing or enumerating IDs.
+
+`convex/lib/authz.ts` exposes `sharesContextWith(ctx, targetUserIds)`,
+returning the subset of `targetUserIds` for which at least one of the
+following holds for the caller:
+
+- Both are in the same `serverMembers.by_server` server (any server).
+- A `directMessageThreads` row exists for the pair (`by_pair`).
+- Both have an active (`leftAt: null`, within the 10s connected window —
+  see `calls.join`) `callParticipants` row on the same `callId`.
+
+This runs as a small set of indexed lookups per call, not a table scan;
+for the typical batch sizes here (a channel's member list, a DM list),
+this is a handful of index reads, not a performance concern.

@@ -62,6 +62,17 @@ routes through the same `requireServerMember`/`requireServerOwner`/
 query/mutation model described above. All six gates still PASS
 unchanged.
 
+**Post-audit correction (2026-07-14)**: an audit of these artifacts
+found `users.getProfiles` and `presence.getStatuses` had no
+resource-scoping check at all (any authenticated caller could query any
+other user's profile/presence by ID), inconsistent with every other
+function's use of the helpers above and with FR-003's explicit shared-
+context scoping. Both now call a new `sharesContextWith(ctx, userIds)`
+helper in `convex/lib/authz.ts` (see
+[contracts/users-auth.md](./contracts/users-auth.md)). Principle IV's
+Result above remains PASS, but this correction is recorded here since it
+closes a real gap the initial pass missed.
+
 ## Project Structure
 
 ### Documentation (this feature)
@@ -88,11 +99,10 @@ convex/
 ├── schema.ts                # All table definitions + indexes (single source of truth)
 ├── auth.ts                  # Convex Auth config (password provider)
 ├── lib/
-│   └── authz.ts             # requireUser / requireServerMember / requireServerOwner helpers
+│   └── authz.ts             # requireUser / requireServerMember / requireServerOwner / requireThreadParticipant / sharesContextWith helpers
 ├── users.ts                 # profile (display name, avatar), presence queries
-├── servers.ts                # create, rename, delete, list-for-user
+├── servers.ts                # create, rename, delete, list-for-user, invite code get/regenerate
 ├── serverMembers.ts          # join-by-invite, leave, remove, list-members
-├── invites.ts                 # generate/regenerate invite link
 ├── channels.ts                # create, rename, delete (text + voice)
 ├── messages.ts                 # send, edit, delete, paginated history query
 ├── directMessageThreads.ts     # open-or-get 1:1 thread
@@ -148,6 +158,16 @@ adapted for a Convex app — there is no separate `frontend/`/`backend/`
 split because Convex functions are not a conventionally-hosted backend
 service, they are colocated functions deployed alongside the frontend
 build.
+
+**Setup-phase note**: `convex/schema.ts` MUST define all tables listed
+above — including `calls` and `callParticipants` — in the initial Setup
+phase, in one pass, rather than growing the schema story-by-story.
+User Story 4's server/channel deletion cascades (FR-031/FR-032) query
+`calls`/`callParticipants` directly, so those tables must already exist
+in the schema by the time US4 is implemented, even though US4's own
+join/leave mutations (US2) aren't written until earlier stories land.
+A holistic schema also matches Convex's own model (one `defineSchema`
+call for the whole app) better than a piecemeal one.
 
 ## Complexity Tracking
 
